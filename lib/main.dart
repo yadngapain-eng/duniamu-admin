@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'api_service.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/novels_screen.dart';
 import 'screens/withdraws_screen.dart';
 import 'screens/users_screen.dart';
-import 'screens/ai_writer_screen.dart';
+import 'screens/ai_chat_screen.dart';
 
 void main() {
   runApp(const AdminApp());
@@ -40,7 +39,7 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
     const NovelsScreen(),
     const WithdrawsScreen(),
     const UsersScreen(),
-    const AiWriterScreen(),
+    const AiChatScreen(),
   ];
 
   @override
@@ -58,7 +57,7 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
           BottomNavigationBarItem(icon: Icon(Icons.book), label: 'Novel'),
           BottomNavigationBarItem(icon: Icon(Icons.monetization_on), label: 'Withdraw'),
           BottomNavigationBarItem(icon: Icon(Icons.people), label: 'User'),
-          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: 'AI'),
+          BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: 'AI Chat'),
         ],
       ),
     );
