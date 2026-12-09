@@ -1,0 +1,56 @@
+name: Build Admin APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19.0'
+          channel: 'stable'
+      
+      - name: Clean android
+        run: rm -rf android test .idea README.md analysis_options.yaml
+      
+      - name: Generate Android
+        run: flutter create . --platforms=android --project-name=duniamu_admin --org=duniamu.app.com
+      
+      - name: Inject permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          cat > /tmp/perms.xml << 'EOF'
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+          EOF
+          awk '/<application/ { while ((getline line < "/tmp/perms.xml") > 0) print line; close("/tmp/perms.xml") } { print }' $MANIFEST > /tmp/new.xml
+          mv /tmp/new.xml $MANIFEST
+      
+      - name: Update label
+        run: sed -i 's/android:label="duniamu_admin"/android:label="Duniamu Admin"/' android/app/src/main/AndroidManifest.xml
+      
+      - name: Get Packages
+        run: flutter pub get
+      
+      - name: Build APK
+        run: flutter build apk --release
+      
+      - name: Rename APK
+        run: mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/duniamu-admin.apk
+      
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: duniamu-admin-apk
+          path: build/app/outputs/flutter-apk/duniamu-admin.apk
+          retention-days: 30
