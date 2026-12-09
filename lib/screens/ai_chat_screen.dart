@@ -18,6 +18,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
   bool isSetup = true;
   bool isGeneratingNovel = false;
   Map<String, dynamic>? pendingNovel;
+  String? lastModel;
+  List<String> availableModels = [];
 
   @override
   void initState() {
@@ -52,7 +54,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Masukkan API key. AI akan deteksi provider otomatis.', style: TextStyle(fontSize: 12)),
+            const Text('Masukkan API key. Provider akan dideteksi otomatis.', style: TextStyle(fontSize: 12)),
             const SizedBox(height: 12),
             TextField(
               controller: keyController,
@@ -106,8 +108,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
         isLoading = false;
         if (data['ok'] == true) {
           messages.add({'role': 'assistant', 'content': data['response']});
+          lastModel = data['model_used'];
         } else {
-          messages.add({'role': 'assistant', 'content': '❌ Error: ${data['error']}'});
+          messages.add({'role': 'assistant', 'content': '❌ Error: ${data['error']}\n\nCoba:\n1. Ganti API key di ⚙️\n2. Tunggu beberapa menit\n3. Cek quota provider'});
         }
       });
       scrollDown();
@@ -124,7 +127,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
           controller: promptController,
           decoration: const InputDecoration(
             labelText: 'Ide cerita',
-            hintText: 'Kos hantu di Jakarta...',
+            hintText: 'Kos hantu Jakarta...',
             border: OutlineInputBorder(),
           ),
           maxLines: 3,
@@ -146,6 +149,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       isGeneratingNovel = true;
       messages.add({'role': 'user', 'content': '📝 Generate novel: $result'});
     });
+    scrollDown();
 
     final data = await ApiService.post('/../admin/ai_writer_v2', {
       'prompt': result,
@@ -160,20 +164,27 @@ class _AiChatScreenState extends State<AiChatScreen> {
         isGeneratingNovel = false;
         if (data['ok'] == true) {
           pendingNovel = data['novel'];
+          final novel = data['novel'];
           messages.add({
             'role': 'assistant', 
-            'content': '✅ Novel siap!\n\nJudul: ${data['novel']['title']}\nKategori: ${data['novel']['category']}\nSinopsis: ${data['novel']['synopsis']}\nJumlah Bab: ${data['novel']['chapters'].length}\n\nSetuju ditambahkan ke database?'
+            'content': '✅ Novel siap!\n\n'
+                       '📖 Judul: ${novel['title']}\n'
+                       '✍️ Penulis: ${novel['author']}\n'
+                       '📂 Kategori: ${novel['category']}\n'
+                       '📝 Sinopsis: ${novel['synopsis']}\n'
+                       '📄 Bab: ${novel['chapters'].length}\n\n'
+                       'Setuju ditambahkan ke database?'
           });
         } else {
           messages.add({'role': 'assistant', 'content': '❌ Gagal: ${data['error']}'});
         }
       });
+      scrollDown();
     }
   }
 
   Future<void> confirmAddNovel() async {
     if (pendingNovel == null) return;
-    
     setState(() => isLoading = true);
     
     final data = await ApiService.post('/../admin/ai_writer_v2', {
@@ -185,12 +196,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
       setState(() {
         isLoading = false;
         if (data['ok'] == true) {
-          messages.add({'role': 'assistant', 'content': '✅ Novel berhasil ditambahkan ke database!\nID: ${data['novel_id']}'});
+          messages.add({'role': 'assistant', 'content': '✅ Novel berhasil ditambahkan! ID: ${data['novel_id']}'});
           pendingNovel = null;
         } else {
-          messages.add({'role': 'assistant', 'content': '❌ Gagal save: ${data['error']}'});
+          messages.add({'role': 'assistant', 'content': '❌ Gagal: ${data['error']}'});
         }
       });
+      scrollDown();
     }
   }
 
@@ -210,14 +222,17 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(isSetup ? 'Setup AI' : 'AI Chat (${provider})'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(isSetup ? 'Setup AI' : 'AI Chat ($provider)', style: const TextStyle(fontSize: 16)),
+            if (lastModel != null) Text('Model: $lastModel', style: const TextStyle(fontSize: 10, color: Colors.white70)),
+          ],
+        ),
         backgroundColor: const Color(0xFF4F46E5),
         foregroundColor: Colors.white,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: saveApiKey,
-          ),
+          IconButton(icon: const Icon(Icons.settings), onPressed: saveApiKey),
         ],
       ),
       body: isSetup
@@ -231,7 +246,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     const SizedBox(height: 16),
                     const Text('Setup AI Provider', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    const Text('Masukkan API key AI Anda. Provider akan dideteksi otomatis.', textAlign: TextAlign.center),
+                    const Text('Masukkan API key AI. Provider akan dideteksi otomatis.', textAlign: TextAlign.center),
+                    const SizedBox(height: 8),
+                    const Text('Contoh: gsk_... (Groq), AIza... (Gemini), sk-... (OpenAI)',
+                        style: TextStyle(fontSize: 11, color: Colors.grey), textAlign: TextAlign.center),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
                       onPressed: saveApiKey,
@@ -280,13 +298,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       children: [
                         const Icon(Icons.check_circle, color: Colors.green),
                         const SizedBox(width: 8),
-                        const Expanded(child: Text('Tambahkan novel ini?', style: TextStyle(fontWeight: FontWeight.bold))),
+                        const Expanded(child: Text('Tambahkan novel?', style: TextStyle(fontWeight: FontWeight.bold))),
                         ElevatedButton(onPressed: confirmAddNovel, child: const Text('Ya')),
                         const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: () => setState(() => pendingNovel = null),
-                          child: const Text('Batal'),
-                        ),
+                        TextButton(onPressed: () => setState(() => pendingNovel = null), child: const Text('Batal')),
                       ],
                     ),
                   ),
@@ -303,10 +318,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
                       Expanded(
                         child: TextField(
                           controller: controller,
-                          decoration: const InputDecoration(
-                            hintText: 'Ketik pesan...',
-                            border: InputBorder.none,
-                          ),
+                          decoration: const InputDecoration(hintText: 'Ketik pesan...', border: InputBorder.none),
                           onSubmitted: (_) => sendMessage(),
                         ),
                       ),
