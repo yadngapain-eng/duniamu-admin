@@ -209,6 +209,37 @@ class _AiChatScreenState extends State<AiChatScreen> {
     }
   }
 
+  Future<void> _continueNovel() async {
+    if (pendingNovel == null) return;
+    setState(() => isLoading = true);
+    final lastChapter = pendingNovel!['chapters'].last;
+    final nextChapterNum = pendingNovel!['chapters'].length + 1;
+    final prompt = "Lanjutkan novel berjudul '${pendingNovel!['title']}'. Tulis Bab $nextChapterNum secara lengkap dan detail. Lanjutan dari bab sebelumnya: ${lastChapter['content']}. DILARANG pakai placeholder, tulis cerita secara penuh hingga batas maksimal token.";
+    
+    final data = await ApiService.post('/../admin/ai_chat', {
+      'message': prompt,
+      'provider': provider,
+      'api_key': apiKey,
+      'history': [],
+    });
+    
+    if (mounted) {
+      setState(() {
+        isLoading = false;
+        if (data['ok'] == true) {
+          pendingNovel!['chapters'].add({
+            'title': 'Bab $nextChapterNum: Lanjutan',
+            'content': data['response'],
+          });
+          messages.add({'role': 'assistant', 'content': '✅ Bab $nextChapterNum berhasil ditambahkan! Total bab sekarang: ${pendingNovel!['chapters'].length}'});
+        } else {
+          messages.add({'role': 'assistant', 'content': '❌ Gagal lanjut bab: ${data['error']}'});
+        }
+      });
+      scrollDown();
+    }
+  }
+
   void scrollDown() {
     Future.delayed(const Duration(milliseconds: 100), () {
       if (scrollController.hasClients) {
@@ -302,7 +333,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
                         const Icon(Icons.check_circle, color: Colors.green),
                         const SizedBox(width: 8),
                         const Expanded(child: Text('Tambahkan novel?', style: TextStyle(fontWeight: FontWeight.bold))),
-                        ElevatedButton(onPressed: confirmAddNovel, child: const Text('Ya')),
+                        ElevatedButton.icon(
+                    onPressed: isLoading ? null : _continueNovel, 
+                    icon: const Icon(Icons.add, size: 16), 
+                    label: const Text('Lanjut Bab'),
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(onPressed: confirmAddNovel, child: const Text('Ya')),
                         const SizedBox(width: 8),
                         TextButton(onPressed: () => setState(() => pendingNovel = null), child: const Text('Batal')),
                       ],
