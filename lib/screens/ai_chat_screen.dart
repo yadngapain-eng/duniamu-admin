@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api_service.dart';
@@ -25,9 +26,35 @@ class _AiChatScreenState extends State<AiChatScreen> {
   void initState() {
     super.initState();
     loadSettings();
+    _loadPendingNovel();
   }
 
-  Future<void> loadSettings() async {
+
+  Future<void> _savePendingNovel() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (pendingNovel != null) {
+      await prefs.setString('draft_novel', jsonEncode(pendingNovel));
+    } else {
+      await prefs.remove('draft_novel');
+    }
+  }
+
+  Future<void> _loadPendingNovel() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('draft_novel');
+    if (raw != null) {
+      try {
+        setState(() {
+          pendingNovel = jsonDecode(raw) as Map<String, dynamic>;
+        });
+        messages.add({'role': 'assistant', 'content': '📂 Draf novel sebelumnya berhasil dimuat. Anda bisa melanjutkan bab atau menyimpannya.'});
+      } catch (e) {
+        print('Gagal load draft: $e');
+      }
+    }
+  }
+
+    Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       provider = prefs.getString('ai_provider');
@@ -167,6 +194,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         isGeneratingNovel = false;
         if (data['ok'] == true) {
           pendingNovel = data['novel'];
+          _savePendingNovel();
           final novel = data['novel'];
           messages.add({
             'role': 'assistant', 
@@ -201,6 +229,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         if (data['ok'] == true) {
           messages.add({'role': 'assistant', 'content': '✅ Novel berhasil ditambahkan! ID: ${data['novel_id']}'});
           pendingNovel = null;
+          _savePendingNovel();
         } else {
           messages.add({'role': 'assistant', 'content': '❌ Gagal: ${data['error']}'});
         }
@@ -231,6 +260,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             'title': 'Bab $nextChapterNum: Lanjutan',
             'content': data['response'],
           });
+          _savePendingNovel();
           messages.add({'role': 'assistant', 'content': '✅ Bab $nextChapterNum berhasil ditambahkan! Total bab sekarang: ${pendingNovel!['chapters'].length}'});
         } else {
           messages.add({'role': 'assistant', 'content': '❌ Gagal lanjut bab: ${data['error']}'});
@@ -342,7 +372,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   const SizedBox(width: 8),
                   ElevatedButton(onPressed: confirmAddNovel, child: const Text('Ya')),
                         const SizedBox(width: 8),
-                        TextButton(onPressed: () => setState(() => pendingNovel = null), child: const Text('Batal')),
+                        TextButton(onPressed: () {
+                    setState(() => pendingNovel = null);
+                    _savePendingNovel();
+                  }, child: const Text('Hapus Draft')),
                       ],
                     ),
                   ),
