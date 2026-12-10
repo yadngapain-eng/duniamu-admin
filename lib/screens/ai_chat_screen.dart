@@ -243,7 +243,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
     setState(() => isLoading = true);
     final lastChapter = pendingNovel!['chapters'].last;
     final nextChapterNum = pendingNovel!['chapters'].length + 1;
-    final prompt = "Lanjutkan novel berjudul '${pendingNovel!['title']}'. Tulis Bab $nextChapterNum secara lengkap dan detail. Lanjutan dari bab sebelumnya: ${lastChapter['content']}. DILARANG pakai placeholder, tulis cerita secara penuh hingga batas maksimal token.";
+    final prompt = "Anda adalah penulis novel profesional. Tugas Anda HANYA menulis teks cerita fiksi. DILARANG memberikan instruksi, saran, atau meta-teks apapun. Lanjutkan cerita berikut ke Bab $nextChapterNum. Langsung tulis isi ceritanya.
+
+Judul: ${pendingNovel!['title']}
+Sinopsis: ${pendingNovel!['synopsis'] ?? ''}
+
+Isi bab sebelumnya:
+${lastChapter['content']}
+
+Tulis isi lengkap untuk Bab $nextChapterNum sekarang:";
     
     final data = await ApiService.post('/../admin/ai_chat', {
       'message': prompt,
