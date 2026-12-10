@@ -151,8 +151,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
     });
     scrollDown();
 
+    // AUTO-PATCH: Instruksi agar AI tidak malas & tidak pakai placeholder
+    final enhancedPrompt = "$result\n\n[INSTRUKSI SISTEM PENTING: DILARANG KERAS menulis placeholder, ringkasan, atau teks seperti '(lanjutan cerita...)'. Tulis cerita secara penuh, detail, dan mendalam. Perbanyak dialog, deskripsi latar, dan konflik batin. Manfaatkan seluruh batas maksimal token yang tersedia untuk menulis bab yang sangat panjang.]";
+
     final data = await ApiService.post('/../admin/ai_writer_v2', {
-      'prompt': result,
+      'prompt': enhancedPrompt,
       'provider': provider,
       'api_key': apiKey,
       'action': 'generate',
