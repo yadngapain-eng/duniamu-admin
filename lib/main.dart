@@ -4,6 +4,7 @@ import 'screens/novels_screen.dart';
 import 'screens/users_screen.dart';
 import 'screens/withdraws_screen.dart';
 import 'screens/ai_chat_screen.dart';
+import 'screens/games_screen.dart';
 
 void main() {
   runApp(const AdminApp());
@@ -40,6 +41,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     const WithdrawsScreen(),
     const UsersScreen(),
     const AiChatScreen(),
+    const GamesScreen(),
   ];
 
   @override
@@ -63,6 +65,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           BottomNavigationBarItem(icon: Icon(Icons.monetization_on), label: 'Withdraw'),
           BottomNavigationBarItem(icon: Icon(Icons.people), label: 'User'),
           BottomNavigationBarItem(icon: Icon(Icons.smart_toy), label: 'AI Chat'),
+          BottomNavigationBarItem(icon: Icon(Icons.gamepad), label: 'Game'),
         ],
       ),
     );
