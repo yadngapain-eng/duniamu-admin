@@ -10,6 +10,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? stats;
   bool isLoading = true;
+  String? errorMsg;
 
   @override
   void initState() {
@@ -18,61 +19,76 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> loadStats() async {
-    setState(() => isLoading = true);
-    final data = await ApiService.get('/stats');
-    if (mounted) {
-      setState(() {
-        stats = data['ok'] == true ? data['stats'] : null;
-        isLoading = false;
-      });
+    setState(() { isLoading = true; errorMsg = null; });
+    final res = await ApiService.get('/stats');
+    if (!mounted) return;
+    
+    if (res['ok'] == true && res['stats'] != null) {
+      setState(() { stats = res['stats']; isLoading = false; });
+    } else {
+      setState(() { errorMsg = res['error'] ?? 'Gagal memuat data.'; isLoading = false; });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('👑 Admin Dashboard'),
-        backgroundColor: const Color(0xFF4F46E5),
-        foregroundColor: Colors.white,
-        actions: [IconButton(onPressed: loadStats, icon: const Icon(Icons.refresh))],
+    if (isLoading) return const Center(child: CircularProgressIndicator());
+    if (errorMsg != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, color: Colors.red, size: 48),
+            const SizedBox(height: 16),
+            Text(errorMsg!, style: const TextStyle(color: Colors.red)),
+            const SizedBox(height: 16),
+            ElevatedButton(onPressed: loadStats, child: const Text('Coba Lagi')),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: loadStats,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('Ringkasan Statistik', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.5,
+            children: [
+              _statCard('Total User', '${stats!['users']}', Icons.people, Colors.blue),
+              _statCard('Total Novel', '${stats!['novels']}', Icons.book, Colors.orange),
+              _statCard('Total Chapter', '${stats!['chapters']}', Icons.menu_book, Colors.green),
+              _statCard('Withdraw Pending', '${stats!['pendingWithdraws']}', Icons.warning, Colors.red),
+            ],
+          ),
+        ],
       ),
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF4F46E5)))
-          : stats == null
-              ? const Center(child: Text('Gagal memuat data'))
-              : GridView.count(
-                  padding: const EdgeInsets.all(16),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 1.2,
-                  children: [
-                    _statCard('👥 Users', stats!['users'].toString(), Colors.blue),
-                    _statCard('📚 Novels', stats!['novels'].toString(), Colors.purple),
-                    _statCard('📄 Chapters', stats!['chapters'].toString(), Colors.green),
-                    _statCard('💸 Withdraws', stats!['withdraws'].toString(), Colors.orange),
-                    _statCard('⏳ Pending', stats!['pendingWithdraws'].toString(), Colors.red),
-                  ],
-                ),
     );
   }
 
-  Widget _statCard(String label, String value, Color color) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 14, color: Colors.grey)),
-          const SizedBox(height: 8),
-          Text(value, style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: color)),
-        ],
+  Widget _statCard(String title, String value, IconData icon, Color color) {
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 32, color: color),
+            const SizedBox(height: 8),
+            Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            Text(title, style: const TextStyle(color: Colors.grey, fontSize: 12), textAlign: TextAlign.center),
+          ],
+        ),
       ),
     );
   }
