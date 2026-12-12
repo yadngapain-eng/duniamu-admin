@@ -19,85 +19,54 @@ class _NovelsScreenState extends State<NovelsScreen> {
 
   Future<void> loadNovels() async {
     setState(() => isLoading = true);
-    final res = await http_get_public_novels();
+    // Gunakan isAdmin: false untuk memanggil endpoint publik /api/novels
+    final res = await ApiService.get('/novels', isAdmin: false);
     if (mounted) {
       setState(() {
-        novels = res;
+        if (res['ok'] == true) novels = res['novels'] ?? [];
         isLoading = false;
       });
     }
   }
 
-  Future<List<dynamic>> http_get_public_novels() async {
-    try {
-      final res = await ApiService.get('/../novels');
-      return res['novels'] ?? [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  Future<void> deleteNovel(String id) async {
-    if (!mounted) return;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Hapus Novel?'),
-        content: const Text('Semua chapter akan ikut terhapus.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Hapus', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-    if (confirm == true) {
-      await ApiService.post('/delete_novel', {'id': id});
-      loadNovels();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('📚 Kelola Novel'),
-        backgroundColor: const Color(0xFF4F46E5),
-        foregroundColor: Colors.white,
-        actions: [IconButton(onPressed: loadNovels, icon: const Icon(Icons.refresh))],
-      ),
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF4F46E5)))
-          : novels.isEmpty
-              ? const Center(child: Text('Belum ada novel'))
-              : ListView.builder(
-                  padding: const EdgeInsets.all(8),
-                  itemCount: novels.length,
-                  itemBuilder: (_, i) {
-                    final n = novels[i];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: n['cover'] != null
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(6),
-                                child: Image.network(n['cover'], width: 40, height: 60, fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(Icons.book)),
-                              )
-                            : const Icon(Icons.book),
-                        title: Text(n['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('${n['author']} • ${n['category']}'),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.red),
-                          onPressed: () => deleteNovel(n['id']),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+    if (isLoading) return const Center(child: CircularProgressIndicator());
+    if (novels.isEmpty) return const Center(child: Text('Belum ada novel.'));
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: novels.length,
+      itemBuilder: (context, i) {
+        final n = novels[i];
+        return Card(
+          child: ListTile(
+            leading: n['cover'] != null ? Image.network(n['cover'], width: 40, height: 60, fit: BoxFit.cover, errorBuilder: (_,__,___) => const Icon(Icons.book)) : const Icon(Icons.book),
+            title: Text(n['title'] ?? 'Tanpa Judul'),
+            subtitle: Text('${n['author'] ?? 'Admin'} | ${n['category'] ?? 'Umum'}'),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete, color: Colors.red),
+              onPressed: () async {
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (_) => AlertDialog(
+                    title: const Text('Hapus Novel?'),
+                    content: Text('Yakin ingin menghapus "${n['title']}"?'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+                      ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus')),
+                    ],
+                  ),
+                );
+                if (confirm == true) {
+                  await ApiService.post('/delete_novel', {'id': n['id']});
+                  loadNovels();
+                }
+              },
+            ),
+          ),
+        );
+      },
     );
   }
 }
