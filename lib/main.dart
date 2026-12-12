@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/novels_screen.dart';
-import 'screens/withdraws_screen.dart';
 import 'screens/users_screen.dart';
+import 'screens/withdraws_screen.dart';
 import 'screens/ai_chat_screen.dart';
 
 void main() {
@@ -17,24 +17,24 @@ class AdminApp extends StatelessWidget {
       title: 'Duniamu Admin',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primaryColor: const Color(0xFF4F46E5),
-        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        primarySwatch: Colors.deepPurple,
+        scaffoldBackgroundColor: const Color(0xFFF5F7FA),
         useMaterial3: true,
       ),
-      home: const AdminMainScreen(),
+      home: const AdminDashboard(),
     );
   }
 }
 
-class AdminMainScreen extends StatefulWidget {
-  const AdminMainScreen({super.key});
+class AdminDashboard extends StatefulWidget {
+  const AdminDashboard({super.key});
   @override
-  State<AdminMainScreen> createState() => _AdminMainScreenState();
+  State<AdminDashboard> createState() => _AdminDashboardState();
 }
 
-class _AdminMainScreenState extends State<AdminMainScreen> {
-  int _index = 0;
-  final _screens = [
+class _AdminDashboardState extends State<AdminDashboard> {
+  int _currentIndex = 0;
+  final List<Widget> _screens = [
     const DashboardScreen(),
     const NovelsScreen(),
     const WithdrawsScreen(),
@@ -45,13 +45,18 @@ class _AdminMainScreenState extends State<AdminMainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _screens[_index],
+      appBar: AppBar(
+        title: const Text('👑 Admin Dashboard', style: TextStyle(fontWeight: FontWeight.bold)),
+        backgroundColor: const Color(0xFF5E35B1),
+        foregroundColor: Colors.white,
+      ),
+      body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
-        selectedItemColor: const Color(0xFF4F46E5),
-        unselectedItemColor: Colors.grey,
+        currentIndex: _currentIndex,
+        onTap: (i) => setState(() => _currentIndex = i),
         type: BottomNavigationBarType.fixed,
+        selectedItemColor: const Color(0xFF5E35B1),
+        unselectedItemColor: Colors.grey,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'Dashboard'),
           BottomNavigationBarItem(icon: Icon(Icons.book), label: 'Novel'),
